@@ -1,0 +1,429 @@
+import React, { useState, useEffect } from 'react';
+import { ShoppingBag, Trash2, Plus, Minus, Instagram, Phone, Menu, X, ChefHat, MapPin, Star, ArrowRight } from 'lucide-react';
+
+// --- DADOS DOS PRODUTOS (Simulação) ---
+// Você pode alterar os nomes e preços conforme sua necessidade real
+const PRODUTOS = [
+  {
+    id: 1,
+    nome: "Tempero Completo da Casa",
+    descricao: "A base ideal para o dia a dia. Alho, sal e especiarias selecionadas.",
+    preco: 12.00,
+    categoria: "Tradicional",
+    imagem: "https://placehold.co/400x300/f97316/ffffff?text=Tempero+Completo",
+    destaque: true
+  },
+  {
+    id: 2,
+    nome: "Pimenta Baiana Artesanal",
+    descricao: "Para quem ama aquele ardor saboroso típico da nossa terra.",
+    preco: 15.00,
+    categoria: "Pimentas",
+    imagem: "https://placehold.co/400x300/c2410c/ffffff?text=Pimenta+Baiana",
+    destaque: true
+  },
+  {
+    id: 3,
+    nome: "Colorau Puro (Urucum)",
+    descricao: "Cor viva e natural para seus ensopados e moquecas.",
+    preco: 8.00,
+    categoria: "Tradicional",
+    imagem: "https://placehold.co/400x300/9a3412/ffffff?text=Colorau",
+    destaque: false
+  },
+  {
+    id: 4,
+    nome: "Ervas Finas",
+    descricao: "Mix aromático para peixes, aves e saladas.",
+    preco: 14.00,
+    categoria: "Ervas",
+    imagem: "https://placehold.co/400x300/166534/ffffff?text=Ervas+Finas",
+    destaque: false
+  },
+  {
+    id: 5,
+    nome: "Tempero para Churrasco",
+    descricao: "Sal grosso temperado com alho e ervas.",
+    preco: 18.00,
+    categoria: "Churrasco",
+    imagem: "https://placehold.co/400x300/78350f/ffffff?text=Churrasco",
+    destaque: false
+  },
+  {
+    id: 6,
+    nome: "Kit Sabores da Bahia",
+    descricao: "3 potes variados + 1 pimenta especial.",
+    preco: 45.00,
+    categoria: "Kits",
+    imagem: "https://placehold.co/400x300/ea580c/ffffff?text=Kit+Bahia",
+    destaque: true
+  }
+];
+
+export default function TemperoCelina() {
+  const [cart, setCart] = useState([]);
+  const [isCartOpen, setIsCartOpen] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [activeCategory, setActiveCategory] = useState('Todos');
+  const [notification, setNotification] = useState(null);
+
+  // --- LÓGICA DO CARRINHO ---
+  const addToCart = (produto) => {
+    setCart(prev => {
+      const existing = prev.find(item => item.id === produto.id);
+      if (existing) {
+        return prev.map(item => item.id === produto.id ? { ...item, qtd: item.qtd + 1 } : item);
+      }
+      return [...prev, { ...produto, qtd: 1 }];
+    });
+    showNotification(`${produto.nome} adicionado!`);
+  };
+
+  const removeFromCart = (id) => {
+    setCart(prev => prev.filter(item => item.id !== id));
+  };
+
+  const updateQtd = (id, delta) => {
+    setCart(prev => prev.map(item => {
+      if (item.id === id) {
+        const newQtd = item.qtd + delta;
+        return newQtd > 0 ? { ...item, qtd: newQtd } : item;
+      }
+      return item;
+    }));
+  };
+
+  const cartTotal = cart.reduce((acc, item) => acc + (item.preco * item.qtd), 0);
+  const cartCount = cart.reduce((acc, item) => acc + item.qtd, 0);
+
+  const showNotification = (msg) => {
+    setNotification(msg);
+    setTimeout(() => setNotification(null), 3000);
+  };
+
+  // --- CHECKOUT WHATSAPP ---
+  const handleCheckout = () => {
+    if (cart.length === 0) return;
+
+    const phone = "5577991477536";
+    let message = "*Olá, Tempero Celina!* 🌶️\nGostaria de fazer um pedido pelo site:\n\n";
+    
+    cart.forEach(item => {
+      message += `▪️ ${item.qtd}x ${item.nome}\n   (R$ ${(item.preco * item.qtd).toFixed(2)})\n`;
+    });
+    
+    message += `\n💰 *Total Geral: R$ ${cartTotal.toFixed(2)}*`;
+    message += `\n\nAguardo a confirmação!`;
+
+    window.open(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`, '_blank');
+  };
+
+  // --- FILTRO ---
+  const categories = ['Todos', ...new Set(PRODUTOS.map(p => p.categoria))];
+  const filteredProducts = activeCategory === 'Todos' 
+    ? PRODUTOS 
+    : PRODUTOS.filter(p => p.categoria === activeCategory);
+
+  return (
+    <div className="min-h-screen bg-sky-50 font-sans text-slate-800 selection:bg-orange-200">
+
+      {/* Notificação Flutuante */}
+      {notification && (
+        <div className="fixed top-20 right-4 z-50 bg-orange-500 text-white px-6 py-3 rounded-lg shadow-xl animate-bounce-in flex items-center gap-2">
+          <ShoppingBag className="w-5 h-5" />
+          {notification}
+        </div>
+      )}
+
+      {/* --- NAVBAR --- */}
+      <nav className="fixed w-full bg-white shadow-sm z-40 border-b border-sky-100">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-20">
+            
+            {/* Logo */}
+            <div className="flex items-center gap-2">
+              <div className="bg-sky-100 p-2 rounded-full">
+                <ChefHat className="h-6 w-6 text-orange-500" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-2xl font-bold text-sky-900 leading-none">Tempero Celina</span>
+                <span className="text-xs text-orange-500 font-medium tracking-wider">SABOR DA BAHIA</span>
+              </div>
+            </div>
+
+            {/* Menu Desktop */}
+            <div className="hidden md:flex items-center space-x-8">
+              <a href="#home" className="text-slate-600 hover:text-orange-500 font-medium transition">Início</a>
+              <a href="#produtos" className="text-slate-600 hover:text-orange-500 font-medium transition">Nossos Temperos</a>
+              <a href="#sobre" className="text-slate-600 hover:text-orange-500 font-medium transition">Sobre</a>
+              
+              <button 
+                onClick={() => setIsCartOpen(true)}
+                className="bg-orange-500 text-white px-5 py-2 rounded-full hover:bg-orange-600 transition flex items-center gap-2 shadow-lg shadow-orange-200"
+              >
+                <ShoppingBag className="w-4 h-4" />
+                <span className="font-bold">
+                  {cartCount > 0 ? `${cartCount} itens` : 'Carrinho'}
+                </span>
+              </button>
+            </div>
+
+            {/* Menu Mobile Toggle */}
+            <div className="md:hidden flex items-center gap-4">
+              <button onClick={() => setIsCartOpen(true)} className="relative text-slate-700">
+                <ShoppingBag className="w-6 h-6" />
+                {cartCount > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-orange-500 text-white text-xs font-bold w-5 h-5 flex items-center justify-center rounded-full border-2 border-white">
+                    {cartCount}
+                  </span>
+                )}
+              </button>
+              <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="text-slate-700">
+                {isMenuOpen ? <X className="w-7 h-7" /> : <Menu className="w-7 h-7" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mobile Menu Dropdown */}
+        {isMenuOpen && (
+          <div className="md:hidden bg-white border-t border-sky-100 px-4 py-4 shadow-lg">
+            <a href="#home" onClick={() => setIsMenuOpen(false)} className="block py-3 text-slate-600 hover:text-orange-500">Início</a>
+            <a href="#produtos" onClick={() => setIsMenuOpen(false)} className="block py-3 text-slate-600 hover:text-orange-500">Produtos</a>
+            <a href="#sobre" onClick={() => setIsMenuOpen(false)} className="block py-3 text-slate-600 hover:text-orange-500">Sobre Nós</a>
+          </div>
+        )}
+      </nav>
+
+      {/* --- HERO SECTION --- */}
+      <section id="home" className="pt-20 relative overflow-hidden">
+        <div className="bg-sky-100 absolute top-0 left-0 w-full h-[80%] rounded-b-[50%] scale-x-150 -z-10"></div>
+        
+        <div className="max-w-7xl mx-auto px-4 py-16 sm:py-24 flex flex-col md:flex-row items-center gap-12">
+          <div className="flex-1 text-center md:text-left space-y-6">
+            <div className="inline-block bg-orange-100 text-orange-700 px-4 py-1 rounded-full text-sm font-bold tracking-wide mb-2">
+              🌶️ Sabor Artesanal
+            </div>
+            <h1 className="text-4xl md:text-6xl font-extrabold text-sky-950 leading-tight">
+              O Melhor Tempero <br/>
+              <span className="text-orange-500">da Bahia</span>
+            </h1>
+            <p className="text-lg text-slate-600 max-w-lg mx-auto md:mx-0">
+              Leve o autêntico sabor baiano para sua cozinha. Ingredientes selecionados, feitos com amor e tradição.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center md:justify-start pt-4">
+              <a href="#produtos" className="bg-orange-500 text-white px-8 py-4 rounded-full font-bold text-lg hover:bg-orange-600 transition shadow-xl shadow-orange-200 flex items-center justify-center gap-2">
+                Ver Temperos <ArrowRight className="w-5 h-5" />
+              </a>
+              <a href="https://wa.me/5577991477536" target="_blank" rel="noreferrer" className="bg-white text-sky-900 border-2 border-sky-100 px-8 py-4 rounded-full font-bold text-lg hover:border-sky-300 transition flex items-center justify-center gap-2">
+                <Phone className="w-5 h-5" /> Fale Conosco
+              </a>
+            </div>
+          </div>
+          
+          <div className="flex-1 relative">
+            <div className="relative z-10 bg-white p-4 rounded-3xl shadow-2xl rotate-2 hover:rotate-0 transition duration-500">
+              <img 
+                src="https://placehold.co/600x500/fef3c7/ea580c?text=Sabor+da+Bahia" 
+                alt="Temperos da Bahia" 
+                className="rounded-2xl w-full object-cover"
+              />
+              <div className="absolute -bottom-6 -left-6 bg-orange-500 text-white p-4 rounded-2xl shadow-lg hidden md:block">
+                <p className="font-bold text-2xl">100%</p>
+                <p className="text-xs uppercase tracking-wider">Natural</p>
+              </div>
+            </div>
+            {/* Decorativo */}
+            <div className="absolute top-10 right-10 w-20 h-20 bg-sky-300 rounded-full filter blur-2xl opacity-50 -z-10"></div>
+            <div className="absolute bottom-10 left-10 w-32 h-32 bg-orange-300 rounded-full filter blur-2xl opacity-50 -z-10"></div>
+          </div>
+        </div>
+      </section>
+
+      {/* --- PRODUTOS --- */}
+      <section id="produtos" className="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center mb-12">
+          <h2 className="text-3xl font-bold text-sky-900">Nossa Vitrine</h2>
+          <div className="h-1 w-20 bg-orange-500 mx-auto mt-4 rounded-full"></div>
+          
+          {/* Categorias */}
+          <div className="flex flex-wrap justify-center gap-2 mt-8">
+            {categories.map(cat => (
+              <button
+                key={cat}
+                onClick={() => setActiveCategory(cat)}
+                className={`px-6 py-2 rounded-full text-sm font-bold transition ${
+                  activeCategory === cat 
+                    ? 'bg-sky-900 text-white shadow-md' 
+                    : 'bg-white text-slate-600 border border-slate-200 hover:border-orange-300 hover:text-orange-600'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          {filteredProducts.map(prod => (
+            <div key={prod.id} className="bg-white rounded-3xl shadow-sm border border-sky-100 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition duration-300 group">
+              <div className="relative h-64 overflow-hidden bg-slate-100">
+                <img 
+                  src={prod.imagem} 
+                  alt={prod.nome} 
+                  className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                />
+                {prod.destaque && (
+                  <span className="absolute top-4 left-4 bg-orange-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md flex items-center gap-1">
+                    <Star className="w-3 h-3 fill-current" /> Mais Vendido
+                  </span>
+                )}
+              </div>
+              <div className="p-6">
+                <div className="flex justify-between items-start mb-2">
+                  <h3 className="text-lg font-bold text-slate-800 leading-tight">{prod.nome}</h3>
+                </div>
+                <p className="text-slate-500 text-sm mb-4 h-10 overflow-hidden">{prod.descricao}</p>
+                
+                <div className="flex items-center justify-between mt-4 pt-4 border-t border-slate-50">
+                  <div>
+                    <span className="text-xs text-slate-400 block">Preço unitário</span>
+                    <span className="text-2xl font-bold text-sky-900">R$ {prod.preco.toFixed(2).replace('.', ',')}</span>
+                  </div>
+                  <button 
+                    onClick={() => addToCart(prod)}
+                    className="bg-sky-100 text-sky-800 p-3 rounded-xl hover:bg-orange-500 hover:text-white transition shadow-sm active:scale-95"
+                    title="Adicionar ao Carrinho"
+                  >
+                    <Plus className="w-6 h-6" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* --- SOBRE E CONTATO --- */}
+      <section id="sobre" className="bg-white py-20 border-t border-sky-100">
+        <div className="max-w-7xl mx-auto px-4 grid md:grid-cols-2 gap-16 items-center">
+          <div className="space-y-6">
+            <h2 className="text-3xl font-bold text-sky-900">Feito com Dendê e Amor</h2>
+            <p className="text-slate-600 text-lg leading-relaxed">
+              O <strong>Tempero Celina</strong> nasceu da vontade de levar o verdadeiro gosto da Bahia para todas as mesas. Nossos produtos são preparados artesanalmente, selecionando as melhores especiarias do mercado local.
+            </p>
+            <ul className="space-y-4">
+              <li className="flex items-center gap-3 text-slate-700">
+                <div className="bg-orange-100 p-2 rounded-lg text-orange-600"><ChefHat className="w-5 h-5"/></div>
+                <span>Receita caseira e exclusiva</span>
+              </li>
+              <li className="flex items-center gap-3 text-slate-700">
+                <div className="bg-sky-100 p-2 rounded-lg text-sky-600"><MapPin className="w-5 h-5"/></div>
+                <span>Direto da Bahia para você</span>
+              </li>
+            </ul>
+            <div className="pt-6 flex gap-4">
+               <a 
+                 href="https://instagram.com/tempero_celina" 
+                 target="_blank"
+                 className="flex items-center gap-2 text-pink-600 font-bold hover:underline"
+               >
+                 <Instagram className="w-6 h-6" /> @tempero_celina
+               </a>
+            </div>
+          </div>
+          <div className="bg-sky-50 p-8 rounded-3xl border-2 border-sky-100 text-center">
+            <h3 className="text-xl font-bold text-sky-900 mb-6">Fale Conosco no WhatsApp</h3>
+            <p className="text-slate-500 mb-8">Tem alguma dúvida sobre entregas ou pedidos em grande quantidade?</p>
+            <a 
+              href="https://wa.me/5577991477536" 
+              target="_blank"
+              className="inline-flex items-center gap-3 bg-green-500 text-white px-8 py-4 rounded-2xl font-bold text-lg hover:bg-green-600 transition shadow-lg w-full justify-center"
+            >
+              <Phone className="w-6 h-6" />
+              (77) 99147-7536
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* --- FOOTER --- */}
+      <footer className="bg-sky-900 text-sky-100 py-12">
+        <div className="max-w-7xl mx-auto px-4 text-center">
+          <div className="flex justify-center items-center gap-2 mb-6">
+            <ChefHat className="w-8 h-8 text-orange-400" />
+            <span className="text-2xl font-bold text-white">Tempero Celina</span>
+          </div>
+          <p className="mb-8 text-sky-200 italic">"O melhor tempero da Bahia"</p>
+          <div className="border-t border-sky-800 pt-8 text-sm text-sky-400">
+            &copy; {new Date().getFullYear()} Tempero Celina. Todos os direitos reservados.
+          </div>
+        </div>
+      </footer>
+
+      {/* --- MODAL DO CARRINHO --- */}
+      {isCartOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setIsCartOpen(false)}></div>
+          
+          <div className="relative w-full max-w-md bg-white h-full shadow-2xl flex flex-col animate-slide-in-right">
+            <div className="p-6 bg-sky-50 border-b border-sky-100 flex justify-between items-center">
+              <h2 className="text-xl font-bold text-sky-900 flex items-center gap-2">
+                <ShoppingBag className="w-5 h-5 text-orange-500" /> Seu Pedido
+              </h2>
+              <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-sky-100 rounded-full text-slate-500 transition">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {cart.length === 0 ? (
+                <div className="text-center py-20 text-slate-400">
+                  <ShoppingBag className="w-16 h-16 mx-auto mb-4 opacity-20" />
+                  <p>Seu carrinho está vazio.</p>
+                  <button onClick={() => setIsCartOpen(false)} className="mt-4 text-orange-500 font-bold hover:underline">
+                    Adicionar produtos
+                  </button>
+                </div>
+              ) : (
+                cart.map(item => (
+                  <div key={item.id} className="flex gap-4 bg-white p-4 rounded-xl border border-slate-100 shadow-sm">
+                    <img src={item.imagem} alt={item.nome} className="w-16 h-16 rounded-lg object-cover bg-slate-100" />
+                    <div className="flex-1">
+                      <h4 className="font-bold text-slate-800 text-sm line-clamp-1">{item.nome}</h4>
+                      <p className="text-sky-700 font-bold text-sm mt-1">R$ {(item.preco * item.qtd).toFixed(2)}</p>
+                      
+                      <div className="flex items-center gap-3 mt-2">
+                        <div className="flex items-center bg-slate-100 rounded-lg px-2 py-1">
+                          <button onClick={() => updateQtd(item.id, -1)} className="p-1 text-slate-500 hover:text-orange-500"><Minus className="w-3 h-3"/></button>
+                          <span className="mx-2 text-xs font-bold w-4 text-center">{item.qtd}</span>
+                          <button onClick={() => updateQtd(item.id, 1)} className="p-1 text-slate-500 hover:text-orange-500"><Plus className="w-3 h-3"/></button>
+                        </div>
+                        <button onClick={() => removeFromCart(item.id)} className="text-xs text-red-400 hover:text-red-600 underline">Remover</button>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="p-6 bg-white border-t border-slate-100 shadow-[0_-5px_20px_rgba(0,0,0,0.05)]">
+              <div className="flex justify-between items-center mb-6">
+                <span className="text-slate-500 font-medium">Total a pagar</span>
+                <span className="text-3xl font-bold text-sky-900">R$ {cartTotal.toFixed(2)}</span>
+              </div>
+              <button 
+                onClick={handleCheckout}
+                disabled={cart.length === 0}
+                className="w-full bg-green-500 text-white py-4 rounded-xl font-bold text-lg shadow-lg shadow-green-200 hover:bg-green-600 transition disabled:opacity-50 disabled:cursor-not-allowed flex justify-center items-center gap-2"
+              >
+                <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" className="w-6 h-6 invert brightness-0" alt="WhatsApp" />
+                Enviar Pedido no WhatsApp
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
